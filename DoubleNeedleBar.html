@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Double Needle Bar R&D Platform — Spacer Fabric Simulator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#0f1117;--bg1:#181c26;--bg2:#1f2535;--bg3:#252d3d;--bg4:#2e3850;
+  --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.18);
+  --text1:#e8ecf5;--text2:#9aa3b8;--text3:#5c6680;
+  --teal:#17B0A8;--purple:#7F77DD;--coral:#D85A30;--pink:#D4537E;--gold:#C9A03B;
+  --amber:#EF9F27;--red:#E24B4A;--green:#639922;--blue:#378ADD;
+  --teal-bg:rgba(23,176,168,0.18);--purple-bg:rgba(127,119,221,0.18);
+  --coral-bg:rgba(216,90,48,0.18);--pink-bg:rgba(212,83,126,0.18);--gold-bg:rgba(201,160,59,0.18);
+  --red-bg:rgba(226,75,74,0.18);--amber-bg:rgba(239,159,39,0.18);
+  --green-bg:rgba(99,153,34,0.18);--blue-bg:rgba(55,138,221,0.18);
+  --radius:8px;--radius-lg:12px;
+  --font:-apple-system,'Segoe UI',system-ui,sans-serif;
+  --font-mono:'Cascadia Code','Fira Code','Consolas',monospace;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);font-size:13px;color:var(--text1);background:var(--bg0);display:flex;flex-direction:column}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+
+#titlebar{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--bg1);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap;min-height:46px}
+#titlebar .logo{font-size:14px;font-weight:600;letter-spacing:-.02em}
+#titlebar .logo span{color:var(--teal)}
+.tb-sep{width:1px;height:18px;background:var(--border);margin:0 4px}
+select.tb-sel{font-size:12px;padding:4px 8px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);cursor:pointer}
+select.tb-sel:hover{border-color:var(--teal)}
+button.tb-btn{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:5px 11px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);cursor:pointer;transition:all .15s;white-space:nowrap}
+button.tb-btn:hover{border-color:var(--teal);background:var(--teal-bg);color:var(--teal)}
+button.tb-btn.accent{background:var(--teal-bg);border-color:var(--teal);color:var(--teal)}
+button.tb-btn.success{background:var(--green-bg);border-color:var(--green);color:#8bca3d}
+button.tb-btn.danger-btn{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.tb-spacer{flex:1}
+.api-key-row{display:flex;align-items:center;gap:6px}
+.api-key-row input{font-size:11px;padding:4px 8px;width:200px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);font-family:var(--font-mono)}
+.api-key-row input::placeholder{color:var(--text3)}
+.api-key-row label{font-size:11px;color:var(--text2)}
+
+#main{display:flex;flex:1;overflow:hidden}
+#sidebar{width:270px;min-width:230px;background:var(--bg1);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;display:flex;flex-direction:column}
+.sb-section{padding:12px 14px;border-bottom:1px solid var(--border)}
+.sb-section h3{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:10px}
+.field{margin-bottom:9px}
+.field label{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:3px}
+.field label .val{font-weight:600;color:var(--text1)}
+.field input[type=range]{width:100%;accent-color:var(--teal);cursor:pointer}
+.field select,.field input[type=number]{width:100%;font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);cursor:pointer}
+.field select:hover,.field select:focus{border-color:var(--teal);outline:none}
+
+#content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#tabs{display:flex;background:var(--bg1);border-bottom:1px solid var(--border);flex-shrink:0;overflow-x:auto}
+#tabs::-webkit-scrollbar{height:0}
+.tab{padding:10px 16px;font-size:12px;cursor:pointer;white-space:nowrap;color:var(--text2);border-bottom:2px solid transparent;transition:all .15s;user-select:none}
+.tab:hover{color:var(--text1)}
+.tab.on{color:var(--teal);border-bottom-color:var(--teal);font-weight:500}
+#panel{flex:1;overflow-y:auto;padding:16px}
+#panel::-webkit-scrollbar{width:6px}
+#panel::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:10px 14px}
+.stat-card .n{font-size:22px;font-weight:600;line-height:1.1}
+.stat-card .l{font-size:11px;color:var(--text2);margin-top:3px}
+
+canvas.main-canvas{display:block;border-radius:var(--radius-lg);border:1px solid var(--border);background:#0a0e1a}
+.canvas-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend-line{width:18px;height:3px;border-radius:2px;flex-shrink:0}
+
+.risk-row{margin-bottom:12px}
+.risk-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12px}
+.risk-track{height:7px;border-radius:4px;background:var(--bg3);overflow:hidden}
+.risk-fill{height:100%;border-radius:4px;transition:width .5s ease}
+
+.badge{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;border:1px solid}
+.badge-ok{background:var(--green-bg);color:#8bca3d;border-color:var(--green)}
+.badge-warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}
+.badge-danger{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+.badge-info{background:var(--blue-bg);color:var(--blue);border-color:var(--blue)}
+.badge-teal{background:var(--teal-bg);color:var(--teal);border-color:var(--teal)}
+
+.alert{padding:10px 14px;border-radius:var(--radius);font-size:12px;line-height:1.6;margin-bottom:8px;border-left:3px solid}
+.alert-danger{background:var(--red-bg);color:#f5a5a5;border-color:var(--red)}
+.alert-warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}
+.alert-ok{background:var(--green-bg);color:#8bca3d;border-color:var(--green)}
+.alert-info{background:var(--blue-bg);color:#89bfee;border-color:var(--blue)}
+
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.lib-card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:12px;background:var(--bg2);transition:all .15s}
+.lib-card.selected{border:2px solid var(--teal)}
+.lib-card-name{font-size:12px;font-weight:600;margin-top:8px}
+.lib-card-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.lib-card-badges{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}
+.lib-card canvas{width:100%;height:90px;border-radius:6px;border:1px solid var(--border)}
+.lib-card-actions{display:flex;gap:5px;margin-top:10px}
+.lib-card-actions button{flex:1;font-size:10px;padding:4px 6px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .12s}
+.lib-card-actions button:hover{border-color:var(--teal);color:var(--teal)}
+.lib-card-actions button.del:hover{border-color:var(--red);color:var(--red)}
+
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.compare-card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;background:var(--bg2)}
+.compare-card h4{font-size:13px;font-weight:600;margin-bottom:6px}
+.compare-table{width:100%;font-size:11px;border-collapse:collapse;margin-top:10px}
+.compare-table td{padding:3px 0}
+.compare-table td:last-child{text-align:right;font-weight:600}
+.better{color:var(--green)!important}
+.worse{color:var(--red)!important}
+
+.viz3d-wrap{position:relative;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border)}
+.viz3d-hud{position:absolute;top:10px;left:10px;background:rgba(10,14,26,0.82);color:var(--text1);font-size:11px;padding:8px 12px;border-radius:var(--radius);line-height:1.8;pointer-events:none;border:1px solid var(--border);max-width:280px}
+.viz3d-hud strong{color:var(--teal)}
+.viz3d-legend{position:absolute;bottom:10px;left:10px;background:rgba(10,14,26,0.82);color:var(--text2);font-size:10px;padding:7px 10px;border-radius:var(--radius);line-height:1.8;pointer-events:none;border:1px solid var(--border)}
+.viz3d-hint{position:absolute;bottom:10px;right:10px;background:rgba(10,14,26,0.7);color:var(--text3);font-size:10px;padding:5px 9px;border-radius:var(--radius);pointer-events:none}
+.viz3d-controls{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--bg1);border-top:1px solid var(--border);flex-wrap:wrap}
+.viz3d-controls label{font-size:11px;color:var(--text2);display:flex;align-items:center;gap:5px}
+.viz3d-controls input[type=range]{width:80px;accent-color:var(--teal)}
+.viz3d-controls input[type=checkbox]{accent-color:var(--teal)}
+
+.ai-wrap{display:flex;flex-direction:column;height:calc(100vh - 180px);min-height:400px}
+.ai-messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.ai-msg{padding:10px 14px;border-radius:var(--radius-lg);font-size:12px;line-height:1.7;max-width:85%}
+.ai-msg.user{background:var(--teal-bg);border:1px solid rgba(23,176,168,0.3);color:#a0e8e3;align-self:flex-end}
+.ai-msg.assistant{background:var(--bg2);border:1px solid var(--border);color:var(--text1);align-self:flex-start}
+.ai-msg.loading{opacity:.6}
+.ai-input-row{display:flex;gap:8px;margin-top:12px;flex-shrink:0}
+.ai-input-row input{flex:1;font-size:12px;padding:8px 12px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1);outline:none}
+.ai-input-row input:focus{border-color:var(--teal)}
+.ai-input-row button{font-size:12px;padding:8px 14px;border:1px solid var(--teal);border-radius:var(--radius);background:var(--teal-bg);color:var(--teal);cursor:pointer}
+.ai-input-row button:hover{background:var(--teal);color:#fff}
+.ai-ctx-btn{font-size:11px;padding:4px 9px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text2);cursor:pointer;margin-top:6px;display:inline-block}
+.ai-ctx-btn:hover{border-color:var(--purple);color:var(--purple)}
+.ai-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ai-sug{font-size:11px;padding:4px 9px;border:1px solid var(--border2);border-radius:20px;background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .12s}
+.ai-sug:hover{border-color:var(--teal);color:var(--teal);background:var(--teal-bg)}
+
+.export-preview{background:#fff;color:#111;border-radius:var(--radius-lg);padding:32px;font-family:Georgia,serif;max-width:720px;margin:0 auto;border:1px solid var(--border)}
+.export-preview h1{font-size:22px;font-weight:bold;color:#111}
+.export-preview h2{font-size:14px;font-weight:bold;color:#333;border-bottom:1px solid #ddd;padding-bottom:4px;margin:16px 0 8px;text-transform:uppercase;letter-spacing:.06em}
+.export-preview table{width:100%;font-size:11px;border-collapse:collapse}
+.export-preview td{padding:3px 0}
+.export-preview td:last-child{text-align:right;font-weight:bold}
+.export-actions{display:flex;gap:10px;margin-bottom:16px;align-items:center}
+
+.stress-controls{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.stress-controls label{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.stress-legend-bar{display:flex;height:12px;border-radius:4px;overflow:hidden;width:160px;margin-right:4px}
+.stress-seg{flex:1}
+
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-state .icon{font-size:40px;margin-bottom:10px}
+.empty-state p{font-size:13px;margin-top:6px}
+.section-heading{font-size:13px;font-weight:600;margin-bottom:12px}
+.section-sub{font-size:11px;color:var(--text2);margin-bottom:14px}
+.divider{height:1px;background:var(--border);margin:14px 0}
+.chart-container{position:relative;height:220px;margin-top:14px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg1)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* Bar cards (per guide bar) */
+.bar-card{border-radius:8px;margin-bottom:10px;overflow:hidden;border:1px solid}
+.bar-header{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;cursor:pointer}
+.bar-header span{font-size:12px;font-weight:600}
+.bar-body{padding:10px;background:var(--bg2)}
+.bed-pills{display:flex;gap:4px;margin-bottom:8px}
+.bed-pill{flex:1;font-size:10px;text-align:center;padding:5px;border-radius:6px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer}
+.bed-pill.on{border-color:var(--teal);background:var(--teal-bg);color:var(--teal);font-weight:600}
+</style>
+</head>
+<body>
+
+<h2 class="sr-only">Double Needle Bar Raschel R&D Platform — spacer fabric simulator with two needle beds, pile yarn modeling, AI analysis, 3D process, and risk scoring</h2>
+
+<div id="titlebar">
+  <div class="logo">Double Needle Bar <span>R&D</span></div>
+  <div class="tb-sep"></div>
+  <select class="tb-sel" id="preset-main">
+    <option value="spacer3d">3D spacer mesh</option>
+    <option value="plush">Plush / velour</option>
+    <option value="tube">Seamless tube</option>
+    <option value="automotive">Automotive spacer</option>
+    <option value="custom">Custom</option>
+  </select>
+  <button class="tb-btn" onclick="simulate()">&#9654; Simulate</button>
+  <button class="tb-btn accent" onclick="saveToLibrary()">&#9673; Save</button>
+  <button class="tb-btn success" onclick="showTab('export')">&#8595; Export PDF</button>
+  <button class="tb-btn" onclick="showTab('viz3d')">&#9680; 3D Process</button>
+  <div class="tb-spacer"></div>
+  <div class="api-key-row">
+    <label>AI key:</label>
+    <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off">
+    <button class="tb-btn" onclick="showTab('ai')">&#129504; AI</button>
+  </div>
+</div>
+
+<div id="main">
+<div id="sidebar">
+
+  <div class="sb-section">
+    <h3>Machine</h3>
+    <div class="field">
+      <label>Gauge (needles/inch) <span class="val" id="v-gauge">22</span></label>
+      <input type="range" id="gauge" min="12" max="32" step="1" value="22" oninput="sv('gauge');sim()">
+    </div>
+    <div class="field">
+      <label>Speed (rpm) <span class="val" id="v-speed">450</span></label>
+      <input type="range" id="speed" min="100" max="900" step="25" value="450" oninput="sv('speed');sim()">
+    </div>
+    <div class="field">
+      <label>Needle bar gap (mm) <span class="val" id="v-gap">6</span></label>
+      <input type="range" id="gap" min="1.5" max="65" step="0.5" value="6" oninput="sv('gap');sim()">
+    </div>
+    <div class="field">
+      <label>Guide bars</label>
+      <select id="bars" onchange="mc();rebuildBars();sim()">
+        <option value="3">3 bars (min spacer)</option>
+        <option value="4" selected>4 bars</option>
+        <option value="5">5 bars</option>
+        <option value="6">6 bars (full)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="sb-section">
+    <h3>Default yarn template</h3>
+    <div style="font-size:10px;color:var(--text3);margin-bottom:8px;padding:5px 8px;background:var(--bg3);border-radius:5px;line-height:1.5">
+      Applied to new bars. Each bar editable below.
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px">
+      <div>
+        <div style="font-size:10px;color:var(--text3);margin-bottom:3px">Denier</div>
+        <input type="number" id="def-denier" min="10" max="1100" step="1" value="50" style="width:100%;font-size:12px;padding:4px 6px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1)" oninput="onDefDenierInput()">
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--text3);margin-bottom:3px">dtex</div>
+        <input type="number" id="def-dtex" min="11" max="1222" step="1" value="56" style="width:100%;font-size:12px;padding:4px 6px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg2);color:var(--text1)" oninput="onDefDtexInput()">
+      </div>
+    </div>
+    <div class="field">
+      <label>Fiber type</label>
+      <select id="def-yarn" onchange="applyDefYarnDefaults()">
+        <option value="polyester">Polyester FDY</option>
+        <option value="monofil">Monofilament PES</option>
+        <option value="nylon">Nylon 6.6</option>
+        <option value="elastane">Elastane</option>
+        <option value="polypropylene">Polypropylene</option>
+      </select>
+    </div>
+    <button class="tb-btn" style="width:100%;justify-content:center;margin-top:4px;font-size:11px" onclick="pushDefaultToAllBars()">&#8594; Push to all bars</button>
+  </div>
+
+  <div class="sb-section">
+    <h3>Guide bars — bed, lapping &amp; yarn</h3>
+    <div id="bars-ui"></div>
+  </div>
+
+  <div class="sb-section">
+    <h3>Tension &amp; takedown</h3>
+    <div class="field">
+      <label>Take-down (cN/cm) <span class="val" id="v-td">7</span></label>
+      <input type="range" id="td" min="2" max="20" step="1" value="7" oninput="sv('td');sim()">
+    </div>
+    <div class="field">
+      <label>Pile yarn tension (cN) <span class="val" id="v-pt">45</span></label>
+      <input type="range" id="pt" min="10" max="120" step="1" value="45" oninput="sv('pt');sim()">
+    </div>
+    <div class="field">
+      <label>Ground tension (cN) <span class="val" id="v-gt">30</span></label>
+      <input type="range" id="gt" min="10" max="80" step="1" value="30" oninput="sv('gt');sim()">
+    </div>
+  </div>
+
+  <div class="sb-section" style="border-bottom:none">
+    <h3>Quick presets</h3>
+    <div style="display:flex;flex-direction:column;gap:5px">
+      <button class="tb-btn" style="justify-content:center" onclick="applyPreset('spacer3d')">3D spacer mesh</button>
+      <button class="tb-btn" style="justify-content:center" onclick="applyPreset('plush')">Plush / velour</button>
+      <button class="tb-btn" style="justify-content:center" onclick="applyPreset('tube')">Seamless tube</button>
+      <button class="tb-btn" style="justify-content:center" onclick="applyPreset('automotive')">Automotive spacer</button>
+    </div>
+  </div>
+</div>
+
+<div id="content">
+  <div id="tabs">
+    <div class="tab on" onclick="showTab('fabric',this)">Spacer 3D</div>
+    <div class="tab" onclick="showTab('lapping',this)">Lapping</div>
+    <div class="tab" onclick="showTab('cross',this)">Cross-section</div>
+    <div class="tab" onclick="showTab('stress',this)">Stress map</div>
+    <div class="tab" onclick="showTab('risks',this)">Risk analysis</div>
+    <div class="tab" onclick="showTab('library',this)">Library</div>
+    <div class="tab" onclick="showTab('compare',this)">Compare</div>
+    <div class="tab" onclick="showTab('viz3d',this)">3D process</div>
+    <div class="tab" onclick="showTab('idealsetup',this)">&#9881; Ideal setup</div>
+    <div class="tab" onclick="showTab('appearance',this)">&#127968; Appearance</div>
+    <div class="tab" onclick="showTab('ai',this)">AI analysis</div>
+    <div class="tab" onclick="showTab('export',this)">Export</div>
+  </div>
+  <div id="panel"></div>
+</div>
+
+</div>
+<script>
+// ══════════════════════════════════════════════════════════════
+//  DOUBLE NEEDLE BAR RASCHEL — ENGINE
+// ══════════════════════════════════════════════════════════════
+// Lapping movements for DNB. Bed assignment: F=front, B=back, FB=both (pile)
+const LAPS = {
+  "1-0/0-1":{n:"Closed pillar",u:1,o:0,t:"chain"},
+  "1-0/1-2":{n:"Open pillar",u:1,o:1,t:"tricot"},
+  "2-3/1-0":{n:"Atlas",u:2,o:1,t:"atlas"},
+  "1-0/2-3":{n:"Ground tricot",u:1,o:1,t:"tricot"},
+  "2-3/2-1":{n:"Locknit",u:2,o:2,t:"locknit"},
+  "1-2/1-0":{n:"Tricot stitch",u:1,o:1,t:"tricot"},
+  "0-0/1-1":{n:"Weft inlay",u:0,o:0,t:"inlay"},
+  "1-0/1-2//1-2/1-0":{n:"Pile connect (both beds)",u:1,o:1,t:"pile"},
+  "1-0//2-3":{n:"Cross pile",u:2,o:1,t:"pile"},
+  "2-1/1-2":{n:"Plain tricot",u:2,o:1,t:"tricot"}
+};
+const LKEYS=Object.keys(LAPS);
+const BC=['#7F77DD','#1D9E75','#D85A30','#D4537E','#C9A03B','#378ADD'];
+const BB=['rgba(127,119,221,0.18)','rgba(29,158,117,0.18)','rgba(216,90,48,0.18)','rgba(212,83,126,0.18)','rgba(201,160,59,0.18)','rgba(55,138,221,0.18)'];
+
+const PHASES=[
+  {n:'1. Both beds rest',d:'Front and back needles at knockover. Old loops held on both beds.'},
+  {n:'2. Front clearing',d:'Front bed needles rise, old loops clear below latches.'},
+  {n:'3. Front overlap',d:'Ground guide bars lap onto front bed. Pile bar begins traverse.'},
+  {n:'4. Front knockover',d:'Front needles descend, new front-face loops form.'},
+  {n:'5. Back clearing + pile lap',d:'Back bed rises. Pile yarn carried across the gap to back bed.'},
+  {n:'6. Back knockover',d:'Back needles descend. Pile yarn locked into both faces — spacer formed.'},
+];
+
+const FIBER_DENSITY={polyester:1.38,monofil:1.38,nylon:1.14,elastane:1.21,polypropylene:0.91};
+const FIBER_LABEL={polyester:'Polyester FDY',monofil:'Monofilament',nylon:'Nylon 6.6',elastane:'Elastane',polypropylene:'Polypropylene'};
+const FIBER_DEFAULTS={
+  polyester:    {denier:50,filaments:48,tenacity:4.0,elongation:25,stiffness:1.0},
+  monofil:      {denier:80,filaments:1, tenacity:5.5,elongation:22,stiffness:4.5},
+  nylon:        {denier:40,filaments:34,tenacity:4.5,elongation:28,stiffness:0.9},
+  elastane:     {denier:40,filaments:1, tenacity:0.9,elongation:480,stiffness:0.2},
+  polypropylene:{denier:50,filaments:36,tenacity:3.8,elongation:30,stiffness:1.3},
+};
+
+// Bed assignment options
+const BEDS={F:'Front',B:'Back',FB:'Both (pile)'};
+
+const PRESETS={
+  spacer3d:{gauge:22,speed:450,gap:6,bars:4,td:7,pt:45,gt:30,
+    barCfg:[
+      {bed:'F',lap:'1-0/2-3',fiber:'polyester',denier:50,role:'ground-front'},
+      {bed:'FB',lap:'1-0/1-2//1-2/1-0',fiber:'monofil',denier:80,role:'pile'},
+      {bed:'B',lap:'1-0/2-3',fiber:'polyester',denier:50,role:'ground-back'},
+      {bed:'F',lap:'1-0/0-1',fiber:'polyester',denier:50,role:'stitch'}
+    ]},
+  plush:{gauge:28,speed:400,gap:3,bars:4,td:8,pt:38,gt:28,
+    barCfg:[
+      {bed:'F',lap:'2-3/1-0',fiber:'polyester',denier:40,role:'ground-front'},
+      {bed:'FB',lap:'1-0/1-2//1-2/1-0',fiber:'polyester',denier:100,role:'pile'},
+      {bed:'B',lap:'2-3/1-0',fiber:'polyester',denier:40,role:'ground-back'},
+      {bed:'F',lap:'1-0/0-1',fiber:'polyester',denier:40,role:'stitch'}
+    ]},
+  tube:{gauge:18,speed:500,gap:2,bars:3,td:6,pt:35,gt:32,
+    barCfg:[
+      {bed:'F',lap:'1-0/2-3',fiber:'polyester',denier:78,role:'front-face'},
+      {bed:'FB',lap:'1-0//2-3',fiber:'polyester',denier:50,role:'connect'},
+      {bed:'B',lap:'1-0/2-3',fiber:'polyester',denier:78,role:'back-face'}
+    ]},
+  automotive:{gauge:20,speed:380,gap:10,bars:5,td:9,pt:65,gt:35,
+    barCfg:[
+      {bed:'F',lap:'1-0/2-3',fiber:'polyester',denier:167,role:'ground-front'},
+      {bed:'FB',lap:'1-0/1-2//1-2/1-0',fiber:'monofil',denier:200,role:'pile'},
+      {bed:'FB',lap:'1-0//2-3',fiber:'monofil',denier:150,role:'pile-2'},
+      {bed:'B',lap:'1-0/2-3',fiber:'polyester',denier:167,role:'ground-back'},
+      {bed:'B',lap:'1-0/0-1',fiber:'polyester',denier:100,role:'stitch'}
+    ]},
+};
+
+// State
+let machine={gauge:22,speed:450,gap:6,bars:4,td:7,pt:45,gt:30};
+let barYarns=[];
+let simData={};
+let library=[];
+let compareA=null,compareB=null;
+let activeTab='fabric';
+let chartInst=null;
+let aiMessages=[{role:'assistant',content:'Hello! I am your double needle bar Raschel specialist.\n\nI can analyze your spacer fabric setup, diagnose pile collapse and delamination issues, optimize the needle bar gap and pile tension, and recommend yarn selection per bed.\n\nClick "Send setup" to share your configuration.'}];
+let aiLoading=false;
+let idealRecs=null,idealLoading=false;
+let three=null;
+
+function sv(id){const el=document.getElementById(id);document.getElementById('v-'+id).textContent=el.value;}
+function mc(){document.getElementById('preset-main').value='custom';}
+function sim(){simulate();}
+
+function yarnDiam(denier,fiber){const rho=FIBER_DENSITY[fiber]||1.38;return Math.round(0.0357*Math.sqrt(denier/rho)*100)/100;}
+function clrRisk(v){return v>60?'#E24B4A':v>35?'#EF9F27':'#639922';}
+function badgeRisk(v){const c=v>60?'danger':v>35?'warn':'ok';const l=v>60?'HIGH':v>35?'MEDIUM':'LOW';return`<span class="badge badge-${c}">${l}</span>`;}
+function hexToRgb(hex){return`${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)}`;}
+
+function getDefYarn(){
+  const fiber=document.getElementById('def-yarn')?.value||'polyester';
+  const den=parseFloat(document.getElementById('def-denier')?.value)||50;
+  const fd=FIBER_DEFAULTS[fiber]||FIBER_DEFAULTS.polyester;
+  return {fiber,denier:den,dtex:Math.round(den*1.111),filaments:fd.filaments,tenacity:fd.tenacity,elongation:fd.elongation,stiffness:fd.stiffness};
+}
+function onDefDenierInput(){const den=parseFloat(document.getElementById('def-denier').value)||0;document.getElementById('def-dtex').value=Math.round(den*1.111);}
+function onDefDtexInput(){const dtx=parseFloat(document.getElementById('def-dtex').value)||0;document.getElementById('def-denier').value=Math.round(dtx*0.9);}
+function applyDefYarnDefaults(){const fiber=document.getElementById('def-yarn').value;const fd=FIBER_DEFAULTS[fiber];if(!fd)return;document.getElementById('def-denier').value=fd.denier;document.getElementById('def-dtex').value=Math.round(fd.denier*1.111);}
+function pushDefaultToAllBars(){const def=getDefYarn();barYarns=barYarns.map(b=>({...def,lap:b.lap,bed:b.bed,role:b.role}));rebuildBars();mc();simulate();}
+
+function initBarYarns(n){
+  while(barYarns.length<n){const def=getDefYarn();barYarns.push({...def,lap:LKEYS[barYarns.length%LKEYS.length],bed:barYarns.length===1?'FB':'F',role:'ground'});}
+  barYarns.length=n;
+}
+
+function rebuildBars(){
+  const n=parseInt(document.getElementById('bars').value);
+  initBarYarns(n);
+  const div=document.getElementById('bars-ui');div.innerHTML='';
+  for(let i=0;i<n;i++){
+    const by=barYarns[i];
+    const isPile=by.bed==='FB';
+    const card=document.createElement('div');
+    card.className='bar-card';
+    card.style.borderColor=BC[i]+'55';
+    card.innerHTML=`
+      <div class="bar-header" style="background:${BB[i]}" onclick="toggleBarCard(${i})">
+        <span style="color:${BC[i]}">GB${i+1} — ${isPile?'PILE':BEDS[by.bed]} · ${by.fiber} ${by.denier}d</span>
+        <span id="bc-${i}" style="color:${BC[i]};font-size:10px">&#9660;</span>
+      </div>
+      <div class="bar-body" id="bb-${i}">
+        <div style="font-size:10px;color:var(--text3);margin-bottom:4px">Needle bed assignment</div>
+        <div class="bed-pills">
+          <div class="bed-pill${by.bed==='F'?' on':''}" onclick="setBed(${i},'F')">Front</div>
+          <div class="bed-pill${by.bed==='B'?' on':''}" onclick="setBed(${i},'B')">Back</div>
+          <div class="bed-pill${by.bed==='FB'?' on':''}" onclick="setBed(${i},'FB')">Pile (both)</div>
+        </div>
+        <div style="font-size:10px;color:var(--text3);margin-bottom:3px">Lapping movement</div>
+        <select onchange="mc();barYarns[${i}].lap=this.value;sim()" style="width:100%;font-size:11px;padding:4px 6px;border:1px solid var(--border2);border-radius:5px;background:var(--bg3);color:var(--text1);margin-bottom:8px">
+          ${LKEYS.map(k=>`<option value="${k}"${k===by.lap?' selected':''}>${k} — ${LAPS[k].n}</option>`).join('')}
+        </select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px">
+          <div><div style="font-size:9px;color:var(--text3);margin-bottom:2px">Denier</div>
+            <input type="number" min="10" max="1100" value="${by.denier}" style="width:100%;font-size:11px;padding:4px 5px;border:1px solid var(--border2);border-radius:5px;background:var(--bg3);color:var(--text1)" oninput="mc();barYarns[${i}].denier=parseFloat(this.value)||50;barYarns[${i}].dtex=Math.round(barYarns[${i}].denier*1.111);sim()"></div>
+          <div><div style="font-size:9px;color:var(--text3);margin-bottom:2px">dtex</div>
+            <input type="number" min="11" max="1222" value="${by.dtex||Math.round(by.denier*1.111)}" style="width:100%;font-size:11px;padding:4px 5px;border:1px solid var(--border2);border-radius:5px;background:var(--bg3);color:var(--text1)" oninput="mc();barYarns[${i}].dtex=parseFloat(this.value)||56;barYarns[${i}].denier=Math.round(barYarns[${i}].dtex*0.9);sim()"></div>
+        </div>
+        <div style="font-size:9px;color:var(--text3);margin-bottom:2px">Fiber type</div>
+        <select onchange="mc();const fd=FIBER_DEFAULTS[this.value];barYarns[${i}]={...barYarns[${i}],...fd,fiber:this.value};sim()" style="width:100%;font-size:11px;padding:4px 5px;border:1px solid var(--border2);border-radius:5px;background:var(--bg3);color:var(--text1);margin-bottom:6px">
+          ${Object.keys(FIBER_DEFAULTS).map(f=>`<option value="${f}"${f===by.fiber?' selected':''}>${FIBER_LABEL[f]}</option>`).join('')}
+        </select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
+          <div style="background:var(--bg3);border-radius:5px;padding:5px 7px"><div style="font-size:9px;color:var(--text3)">Yarn Ø</div><div style="font-size:12px;font-weight:600">${yarnDiam(by.denier,by.fiber)} mm</div></div>
+          <div style="background:var(--bg3);border-radius:5px;padding:5px 7px"><div style="font-size:9px;color:var(--text3)">Stiffness</div><div style="font-size:12px;font-weight:600">${(FIBER_DEFAULTS[by.fiber]?.stiffness||1).toFixed(1)}×</div></div>
+        </div>
+        ${isPile?`<div style="margin-top:7px;font-size:10px;color:var(--teal);background:var(--teal-bg);border-radius:5px;padding:5px 8px">Pile yarn — spans the ${machine.gap}mm gap, holds beds apart.</div>`:''}
+      </div>`;
+    div.appendChild(card);
+  }
+}
+function toggleBarCard(i){const b=document.getElementById(`bb-${i}`);const c=document.getElementById(`bc-${i}`);if(!b)return;const col=b.style.display==='none';b.style.display=col?'block':'none';c.innerHTML=col?'&#9660;':'&#9654;';}
+function setBed(i,bed){barYarns[i].bed=bed;mc();rebuildBars();sim();}
+
+function applyPreset(p){
+  const pr=PRESETS[p];if(!pr)return;
+  machine={gauge:pr.gauge,speed:pr.speed,gap:pr.gap,bars:pr.bars,td:pr.td,pt:pr.pt,gt:pr.gt};
+  ['gauge','speed','gap','td','pt','gt'].forEach(k=>{const el=document.getElementById(k);if(el){el.value=machine[k];sv(k);}});
+  document.getElementById('bars').value=pr.bars;
+  barYarns=pr.barCfg.map(bc=>{const fd=FIBER_DEFAULTS[bc.fiber]||FIBER_DEFAULTS.polyester;return {fiber:bc.fiber,denier:bc.denier,dtex:Math.round(bc.denier*1.111),filaments:fd.filaments,tenacity:fd.tenacity,elongation:fd.elongation,stiffness:fd.stiffness,lap:bc.lap,bed:bc.bed,role:bc.role};});
+  rebuildBars();simulate();
+}
+document.getElementById('preset-main').addEventListener('change',e=>{if(e.target.value!=='custom')applyPreset(e.target.value);});
+
+function getCfg(){
+  const n=machine.bars;initBarYarns(n);
+  const barSpecs=barYarns.slice(0,n).map((by,i)=>({
+    bar:i+1,bed:by.bed,role:by.role,fiber:by.fiber,denier:by.denier,dtex:by.dtex||Math.round(by.denier*1.111),
+    filaments:by.filaments||34,tenacity:by.tenacity||4.0,elongation:by.elongation||25,
+    stiffness:by.stiffness||(FIBER_DEFAULTS[by.fiber]?.stiffness||1),
+    lap:by.lap||LKEYS[i%LKEYS.length],yarnDiam:yarnDiam(by.denier,by.fiber)
+  }));
+  const pileBars=barSpecs.filter(b=>b.bed==='FB');
+  const frontBars=barSpecs.filter(b=>b.bed==='F');
+  const backBars=barSpecs.filter(b=>b.bed==='B');
+  return {...machine,barSpecs,pileBars,frontBars,backBars,laps:barSpecs.map(b=>b.lap)};
+}
+
+function computeRisks(cfg){
+  const gap=cfg.gap;
+  const pileBars=cfg.pileBars||[];
+  const frontBars=cfg.frontBars||[];
+  const backBars=cfg.backBars||[];
+  const hasPile=pileBars.length>0;
+  const pileStiff=pileBars.length?pileBars.reduce((s,b)=>s+b.stiffness,0)/pileBars.length:1;
+  const pileDen=pileBars.length?pileBars.reduce((s,b)=>s+b.denier,0)/pileBars.length:50;
+  const avgGroundDen=[...frontBars,...backBars].length?[...frontBars,...backBars].reduce((s,b)=>s+b.denier,0)/[...frontBars,...backBars].length:50;
+
+  // ── Pile collapse — the signature spacer defect ──
+  let collapse=0;
+  if(!hasPile)collapse+=60;                    // no pile = no spacer at all
+  if(gap>10&&pileStiff<2)collapse+=35;         // big gap, floppy pile
+  if(gap>20&&pileStiff<4)collapse+=25;
+  if(pileDen<60&&gap>5)collapse+=20;           // thin pile can't support
+  if(cfg.pt<30&&gap>6)collapse+=15;            // low pile tension
+  if(cfg.speed>700&&gap>8)collapse+=10;
+
+  // ── Delamination — beds separating ──
+  let delam=0;
+  if(pileBars.length<1)delam+=50;
+  if(frontBars.length<1||backBars.length<1)delam+=30;  // need both faces anchored
+  if(cfg.pt>90)delam+=20;                       // over-tensioned pile rips out
+  if(cfg.pt<25)delam+=25;                       // under-tensioned pile pulls loose
+  if(pileStiff>4&&gap<3)delam+=15;              // stiff pile in thin gap springs apart
+
+  // ── Uneven thickness ──
+  let uneven=0;
+  if(cfg.speed>650)uneven+=20;
+  if(Math.abs(cfg.pt-cfg.gt)>40)uneven+=25;     // mismatched tensions
+  if(pileBars.length===1&&gap>15)uneven+=20;    // single pile bar over big gap
+  if(cfg.td<4||cfg.td>16)uneven+=15;
+
+  // ── Yarn breakage ──
+  let brk=0;
+  if(cfg.speed>700)brk+=25;
+  if(cfg.pt>90)brk+=25;
+  const minTen=Math.min(...cfg.barSpecs.map(b=>b.tenacity));
+  if(minTen<2.0)brk+=20;
+  if(cfg.gauge>28)brk+=15;
+  if(pileStiff>4&&cfg.speed>500)brk+=15;        // stiff monofil at speed
+
+  // ── Surface defects (front/back face) ──
+  let surface=0;
+  if(frontBars.length<2)surface+=15;            // thin ground = show-through
+  if(backBars.length<2)surface+=15;
+  if(avgGroundDen<40)surface+=15;
+  if(cfg.gauge<16&&avgGroundDen<80)surface+=15; // coarse gauge, fine yarn = gaps
+
+  // ── Compression set (permanent flattening) ──
+  let compset=0;
+  if(pileStiff<1&&gap>6)compset+=35;            // soft pile won't recover
+  if(pileDen<50)compset+=20;
+  if(cfg.pt<30)compset+=20;
+  if(pileBars.some(b=>b.fiber==='elastane'))compset+=20;
+
+  // ── Air permeability mismatch (too dense or too open) ──
+  let airmis=0;
+  if(avgGroundDen>120&&cfg.gauge>24)airmis+=25; // too dense
+  if(avgGroundDen<40&&cfg.gauge<18)airmis+=25;  // too open
+  if(frontBars.length>2&&backBars.length>2)airmis+=15;
+
+  // Predicted properties
+  const tf=1;
+  const cpi=Math.round(cfg.gauge*(1+cfg.td/40));
+  const wpi=Math.round(cfg.gauge);
+  const thickness=gap+0.6;  // mm — gap plus the two face thicknesses
+  const groundWeight=Math.round(cpi*wpi*(avgGroundDen/9000)*10000*0.002);
+  const pileWeight=Math.round(pileBars.length*cpi*wpi*(pileDen/9000)*10000*0.0015*(gap/6));
+  const weight=groundWeight+pileWeight;
+  const compResist=Math.round(Math.min(99,pileStiff*15+pileDen*0.15+cfg.pt*0.3));
+  const airPerm=Math.round(Math.max(50,800-avgGroundDen*2-cfg.gauge*8+gap*30));  // l/m²/s approx
+  const pileCount=pileBars.length;
+
+  return {
+    risks:{
+      pile_collapse:Math.min(collapse,95),delamination:Math.min(delam,95),
+      uneven_thickness:Math.min(uneven,90),breakage:Math.min(brk,95),
+      surface_defect:Math.min(surface,90),compression_set:Math.min(compset,95),
+      air_mismatch:Math.min(airmis,85)
+    },
+    stats:{cpi,wpi,thickness:thickness.toFixed(1),weight,compResist,airPerm,pileCount,
+      gap:cfg.gap,pileStiff:pileStiff.toFixed(1),avgGroundDen:Math.round(avgGroundDen)}
+  };
+}
+
+function simulate(){const cfg=getCfg();simData={cfg,...computeRisks(cfg)};renderPanel();}
+
+const TAB_ORDER=['fabric','lapping','cross','stress','risks','library','compare','viz3d','idealsetup','appearance','ai','export'];
+function showTab(name,el){activeTab=name;document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('on',TAB_ORDER[i]===name));if(name!=='viz3d'&&three){three.running=false;three=null;}renderPanel();}
+function renderPanel(){
+  if(activeTab==='fabric')renderFabric();else if(activeTab==='lapping')renderLapping();
+  else if(activeTab==='cross')renderCross();else if(activeTab==='stress')renderStress();
+  else if(activeTab==='risks')renderRisks();else if(activeTab==='library')renderLibrary();
+  else if(activeTab==='compare')renderCompare();else if(activeTab==='viz3d')renderViz3D();
+  else if(activeTab==='idealsetup')renderIdealSetup();else if(activeTab==='appearance')renderAppearance();
+  else if(activeTab==='ai')renderAI();else if(activeTab==='export')renderExport();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER: FABRIC (spacer top view), LAPPING, CROSS-SECTION
+// ══════════════════════════════════════════════════════════════
+function statGrid(s){
+  return `<div class="stat-grid">
+    <div class="stat-card"><div class="n">${s.thickness}<span style="font-size:13px">mm</span></div><div class="l">Thickness</div></div>
+    <div class="stat-card"><div class="n">${s.weight}<span style="font-size:13px"> g/m²</span></div><div class="l">Est. weight</div></div>
+    <div class="stat-card"><div class="n">${s.compResist}%</div><div class="l">Compression resist</div></div>
+    <div class="stat-card"><div class="n">${s.airPerm}</div><div class="l">Air perm (l/m²/s)</div></div>
+  </div>`;
+}
+
+function renderFabric(){
+  const p=document.getElementById('panel');
+  const s=simData.stats;
+  p.innerHTML=(s?statGrid(s):'')+
+    `<canvas id="fc" class="main-canvas" width="780" height="360" style="width:100%;height:360px"></canvas>
+     <div class="canvas-legend" id="fab-leg"></div>`;
+  drawFabricTop();
+}
+
+function drawFabricTop(){
+  const canvas=document.getElementById('fc');if(!canvas)return;
+  const cfg=simData.cfg;if(!cfg)return;
+  canvas.width=canvas.offsetWidth*devicePixelRatio;canvas.height=360*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const w=canvas.offsetWidth,h=360;
+  ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);
+
+  // Top-down view of front face with pile points showing through
+  const cols=20,rows=13,cW=w/cols,cH=(h-28)/rows;
+  // Front face ground yarns
+  cfg.frontBars.forEach((b,bi)=>{
+    const m=LAPS[b.lap];if(!m)return;
+    const realIdx=cfg.barSpecs.indexOf(b);
+    ctx.strokeStyle=BC[realIdx];ctx.lineWidth=1.6;
+    for(let r=0;r<rows-1;r++)for(let c=0;c<cols-2;c++){
+      const x0=c*cW+cW/2,y0=28+r*cH+cH/2,xN=x0+m.u*cW,yN=y0+cH;
+      if(xN<w){ctx.globalAlpha=0.65;ctx.beginPath();ctx.moveTo(x0,y0);ctx.bezierCurveTo(x0+m.u*cW*.38,y0-6,xN-m.u*cW*.38,yN-6,xN,yN);ctx.stroke();ctx.globalAlpha=1;}
+    }
+  });
+  // Pile connection points (dots showing where pile penetrates to back)
+  cfg.pileBars.forEach((b)=>{
+    const realIdx=cfg.barSpecs.indexOf(b);
+    ctx.fillStyle=BC[realIdx];
+    for(let r=0;r<rows;r+=2)for(let c=0;c<cols;c+=2){
+      const x=c*cW+cW/2,y=28+r*cH+cH/2;
+      ctx.globalAlpha=0.85;ctx.beginPath();ctx.arc(x,y,3+b.stiffness*0.3,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=0.3;ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;
+    }
+  });
+  ctx.fillStyle='rgba(255,255,255,0.05)';ctx.fillRect(0,0,w,24);
+  for(let c=0;c<cols;c++){ctx.fillStyle='#4a5568';ctx.beginPath();ctx.arc(c*cW+cW/2,12,3.5,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='rgba(255,255,255,0.25)';ctx.font='10px system-ui';
+  ctx.fillText(`Front face (top view) · gap ${cfg.gap}mm · ${cfg.pileBars.length} pile bar(s) · ${cfg.gauge}g`,8,h-6);
+
+  const leg=document.getElementById('fab-leg');
+  if(leg)leg.innerHTML=cfg.barSpecs.map((b,i)=>`<div class="legend-item"><div class="legend-${b.bed==='FB'?'dot':'line'}" style="background:${BC[i]}"></div>GB${i+1}: ${b.bed==='FB'?'PILE':BEDS[b.bed]} (${b.lap})</div>`).join('');
+}
+
+function renderLapping(){
+  const cfg=simData.cfg;
+  if(!cfg){document.getElementById('panel').innerHTML='<div class="empty-state"><div class="icon">&#9881;</div><p>Run simulation first.</p></div>';return;}
+  const h=50+cfg.barSpecs.length*108;
+  document.getElementById('panel').innerHTML=`<div class="section-heading">Lapping diagram — front bed (solid) &amp; back bed (dashed)</div><canvas id="lc" class="main-canvas" width="780" height="${h}" style="width:100%;height:${h}px"></canvas>`;
+  const canvas=document.getElementById('lc');canvas.width=canvas.offsetWidth*devicePixelRatio;canvas.height=h*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const w=canvas.offsetWidth;ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);
+  const needles=11,margin=66,gap=(w-margin*2)/needles;
+  cfg.barSpecs.forEach((b,bi)=>{
+    const m=LAPS[b.lap];if(!m)return;
+    const yB=30+bi*108;
+    ctx.fillStyle=BC[bi];ctx.font='500 11px system-ui';
+    ctx.fillText(`GB${bi+1}: ${b.bed==='FB'?'PILE (both beds)':BEDS[b.bed]+' bed'} — ${b.lap} — ${m.n}`,margin,yB);
+    // Front bed needles (top row) + back bed needles (bottom row) for pile bars
+    const rowsToShow=b.bed==='FB'?2:1;
+    for(let i=0;i<=needles;i++){
+      const x=margin+i*gap;
+      ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(x,yB+14);ctx.lineTo(x,yB+90);ctx.stroke();
+      // Front bed dots
+      ctx.fillStyle=b.bed==='B'?'#2a3245':'#3a4460';
+      ctx.beginPath();ctx.arc(x,yB+14,5,0,Math.PI*2);ctx.fill();
+      // Back bed dots
+      ctx.fillStyle=b.bed==='F'?'#2a3245':'#3a4460';
+      ctx.beginPath();ctx.arc(x,yB+90,5,0,Math.PI*2);ctx.fill();
+    }
+    const parts=lapParts(b.lap);
+    const sx=margin+4*gap;
+    ctx.strokeStyle=BC[bi];ctx.lineWidth=2.5;ctx.lineCap='round';ctx.globalAlpha=.9;
+    if(b.bed==='FB'){ctx.setLineDash([])}else if(b.bed==='B'){ctx.setLineDash([5,4])}
+    ctx.beginPath();ctx.moveTo(sx,yB+14);ctx.lineTo(sx+(parts.f[1]-parts.f[0])*gap,yB+90);ctx.stroke();
+    const mx=sx+(parts.f[1]-parts.f[0])*gap;
+    ctx.beginPath();ctx.moveTo(mx,yB+90);ctx.lineTo(mx+(parts.b[1]-parts.b[0])*gap,yB+14);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle=BC[bi];ctx.globalAlpha=1;
+    ctx.beginPath();ctx.arc(sx,yB+14,5.5,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(mx,yB+90,5.5,0,Math.PI*2);ctx.fill();
+    // bed labels
+    ctx.fillStyle='rgba(255,255,255,0.3)';ctx.font='9px system-ui';
+    ctx.fillText('Front bed',8,yB+18);ctx.fillText('Back bed',8,yB+94);
+  });
+}
+
+function lapParts(lap){
+  // Handle pile notation with // separator (both beds)
+  const clean=lap.replace('//','/').split('/');
+  const f=clean[0]?clean[0].split('-').map(Number):[0,1];
+  const b=clean[1]?clean[1].split('-').map(Number):[1,0];
+  return {f,b};
+}
+
+function renderCross(){
+  const cfg=simData.cfg;
+  if(!cfg){document.getElementById('panel').innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  document.getElementById('panel').innerHTML=`<div class="section-heading">Cross-section — the spacer sandwich structure</div><canvas id="xc" class="main-canvas" width="780" height="380" style="width:100%;height:380px"></canvas><div class="canvas-legend" id="cross-leg" style="margin-top:10px"></div>`;
+  drawCross(cfg);
+}
+
+function drawCross(cfg){
+  const canvas=document.getElementById('xc');if(!canvas)return;
+  canvas.width=canvas.offsetWidth*devicePixelRatio;canvas.height=380*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const w=canvas.offsetWidth,h=380;
+  ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);
+
+  // Scale gap visually: map gap mm to pixels
+  const maxGapPx=h-160;
+  const gapPx=Math.min(maxGapPx,40+cfg.gap*6);
+  const frontY=70,backY=frontY+gapPx;
+  const cols=14,cW=(w-100)/cols,startX=70;
+
+  // Front face fabric band
+  ctx.fillStyle='rgba(127,119,221,0.12)';ctx.fillRect(50,frontY-18,w-100,20);
+  ctx.fillStyle='rgba(29,158,117,0.12)';ctx.fillRect(50,backY-2,w-100,20);
+
+  // Pile yarns spanning the gap (the signature view)
+  const pileColors=cfg.pileBars.map(b=>BC[cfg.barSpecs.indexOf(b)]);
+  for(let c=0;c<cols;c++){
+    const x=startX+c*cW;
+    cfg.pileBars.forEach((b,pi)=>{
+      const col=pileColors[pi];
+      ctx.strokeStyle=col;ctx.lineWidth=1+b.stiffness*0.35;ctx.globalAlpha=0.8;
+      // Pile shape depends on stiffness: stiff = straight (X or |), soft = curved
+      const stiff=b.stiffness;
+      ctx.beginPath();
+      if(stiff>3){
+        // Straight diagonal cross-connection (monofil)
+        if((c+pi)%2===0){ctx.moveTo(x,frontY);ctx.lineTo(x+cW*0.6,backY);}
+        else{ctx.moveTo(x+cW*0.6,frontY);ctx.lineTo(x,backY);}
+      } else {
+        // Curved/wavy soft pile
+        ctx.moveTo(x,frontY);
+        ctx.bezierCurveTo(x+cW*0.4*(pi+1),frontY+gapPx*0.33,x-cW*0.4*(pi+1),frontY+gapPx*0.66,x+cW*0.1,backY);
+      }
+      ctx.stroke();ctx.globalAlpha=1;
+    });
+  }
+
+  // Front and back face loop structure (zigzag)
+  [frontY,backY].forEach((fy,faceIdx)=>{
+    const faceBars=faceIdx===0?cfg.frontBars:cfg.backBars;
+    faceBars.forEach((b)=>{
+      const col=BC[cfg.barSpecs.indexOf(b)];
+      ctx.strokeStyle=col;ctx.lineWidth=2;ctx.globalAlpha=0.85;
+      ctx.beginPath();
+      for(let c=0;c<=cols;c++){const x=startX+c*cW;const yy=fy+(c%2===0?-5:3)*(faceIdx===0?1:-1);if(c===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);}
+      ctx.stroke();ctx.globalAlpha=1;
+    });
+  });
+
+  // Labels & gap dimension
+  ctx.fillStyle='rgba(255,255,255,0.6)';ctx.font='11px system-ui';
+  ctx.fillText('Front face',8,frontY-4);
+  ctx.fillText('Back face',8,backY+14);
+  // Gap dimension arrow
+  ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(w-30,frontY);ctx.lineTo(w-30,backY);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='var(--teal)';ctx.fillStyle='#17B0A8';ctx.font='600 12px system-ui';
+  ctx.save();ctx.translate(w-14,(frontY+backY)/2);ctx.rotate(Math.PI/2);ctx.textAlign='center';
+  ctx.fillText(`${cfg.gap} mm gap`,0,0);ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='10px system-ui';
+  ctx.fillText(`Total thickness ≈ ${simData.stats.thickness} mm · ${cfg.pileBars.length} pile bar(s) · pile stiffness ${simData.stats.pileStiff}×`,8,h-10);
+
+  const leg=document.getElementById('cross-leg');
+  if(leg)leg.innerHTML=cfg.barSpecs.map((b,i)=>`<div class="legend-item"><div class="legend-${b.bed==='FB'?'line':'dot'}" style="background:${BC[i]}"></div>GB${i+1}: ${b.bed==='FB'?'PILE':BEDS[b.bed]} · ${b.fiber} ${b.denier}d</div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER: STRESS MAP, RISKS
+// ══════════════════════════════════════════════════════════════
+function renderStress(){
+  const cfg=simData.cfg;
+  if(!cfg){document.getElementById('panel').innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  document.getElementById('panel').innerHTML=`
+  <div class="stress-controls">
+    <span style="font-size:12px;color:var(--text2)">Stress mode:</span>
+    <select id="sm" class="tb-sel" onchange="drawStressMap()">
+      <option value="pile">Pile yarn tension</option>
+      <option value="compression">Compression load</option>
+      <option value="combined">Combined stress</option>
+    </select>
+    <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2)">Intensity:
+      <div class="stress-legend-bar">
+        <div class="stress-seg" style="background:#0d1f36"></div><div class="stress-seg" style="background:#1a3a6a"></div>
+        <div class="stress-seg" style="background:#EF9F27"></div><div class="stress-seg" style="background:#E24B4A"></div>
+        <div class="stress-seg" style="background:#7a1010"></div>
+      </div>Low → Critical
+    </div>
+  </div>
+  <canvas id="stc" class="main-canvas" width="780" height="340" style="width:100%;height:340px"></canvas>
+  <div id="stress-alerts" style="margin-top:12px"></div>`;
+  drawStressMap();
+}
+
+function drawStressMap(){
+  const canvas=document.getElementById('stc');if(!canvas)return;
+  canvas.width=canvas.offsetWidth*devicePixelRatio;canvas.height=340*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const w=canvas.offsetWidth,h=340,cfg=simData.cfg;
+  ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);
+  const cols=24,rows=15,cW=w/cols,cH=h/rows;
+  const mode=document.getElementById('sm')?.value||'combined';
+  const pileStiff=parseFloat(simData.stats.pileStiff);
+  const HCOLS=['#0d1f36','#1a3a6a','#EF9F27','#E24B4A','#7a1010'];
+  let maxS=0;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const edge=Math.abs(c-cols/2)/(cols/2)*0.25;
+    const rv=Math.sin(r*0.8+c*0.5)*0.13;
+    let s=0;
+    if(mode==='pile'){s=(cfg.pt/120)*0.7+(cfg.gap/65)*0.3+rv+edge*0.4;}
+    else if(mode==='compression'){s=(1-Math.min(1,pileStiff/5))*0.5+(cfg.gap/30)*0.4+rv;}
+    else{s=(cfg.pt/120)*0.4+(cfg.gap/40)*0.3+(1-Math.min(1,pileStiff/5))*0.25+rv+edge*0.2;}
+    s=Math.min(1,Math.max(0,s));if(s>maxS)maxS=s;
+    ctx.fillStyle=HCOLS[Math.floor(s*4.99)];ctx.globalAlpha=0.78+s*0.22;
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(c*cW+1,r*cH+1,cW-2,cH-2,2);else ctx.rect(c*cW+1,r*cH+1,cW-2,cH-2);ctx.fill();
+    if(s>0.72){ctx.strokeStyle='#E24B4A';ctx.lineWidth=1.5;ctx.globalAlpha=1;ctx.strokeRect(c*cW+1,r*cH+1,cW-2,cH-2);}
+    ctx.globalAlpha=1;
+  }
+  ctx.fillStyle='rgba(255,255,255,0.25)';ctx.font='10px system-ui';
+  ctx.fillText(`Peak: ${(maxS*100).toFixed(0)}% · Mode: ${mode} · gap ${cfg.gap}mm · pile tension ${cfg.pt}cN`,8,h-5);
+  const alerts=[];const d=document.getElementById('stress-alerts');
+  if(maxS>0.72)alerts.push({t:'danger',m:'Critical stress in the pile structure. Reduce pile tension or increase pile yarn stiffness/denier to prevent collapse.'});
+  if(cfg.gap>20&&pileStiff<2)alerts.push({t:'warn',m:`Large ${cfg.gap}mm gap with soft pile (stiffness ${pileStiff}×). Switch pile to monofilament for column strength.`});
+  if(cfg.pt>90)alerts.push({t:'warn',m:'High pile tension risks tearing the pile out of the face fabrics (delamination).'});
+  if(!alerts.length)alerts.push({t:'ok',m:'Stress distribution within acceptable limits for this spacer construction.'});
+  if(d)d.innerHTML=alerts.map(a=>`<div class="alert alert-${a.t}">${a.m}</div>`).join('');
+}
+
+const RLBLS={pile_collapse:'Pile collapse',delamination:'Delamination',uneven_thickness:'Uneven thickness',breakage:'Yarn breakage',surface_defect:'Surface defect',compression_set:'Compression set',air_mismatch:'Air permeability mismatch'};
+
+function renderRisks(){
+  const p=document.getElementById('panel');
+  if(!simData.risks){p.innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  const {risks,stats,cfg}=simData;
+  const high=Object.entries(risks).filter(([,v])=>v>60).map(([k])=>RLBLS[k]);
+  p.innerHTML=statGrid(stats)+
+    `<div class="divider"></div><div class="section-heading">Spacer defect risk scores</div>
+     ${Object.entries(risks).map(([k,v])=>`<div class="risk-row"><div class="risk-header"><span>${RLBLS[k]}</span>${badgeRisk(v)}</div><div class="risk-track"><div class="risk-fill" style="width:${v}%;background:${clrRisk(v)}"></div></div></div>`).join('')}
+     ${high.length?`<div class="alert alert-danger"><strong>Action required:</strong> ${high.join(', ')} risk is critical. Use the AI Analysis tab for corrective steps.</div>`:''}
+     <div class="divider"></div><div class="section-heading">Spacer properties</div>
+     <div class="stat-grid">
+       <div class="stat-card"><div class="n">${stats.gap}mm</div><div class="l">Needle bar gap</div></div>
+       <div class="stat-card"><div class="n">${stats.pileCount}</div><div class="l">Pile bars</div></div>
+       <div class="stat-card"><div class="n">${stats.pileStiff}×</div><div class="l">Pile stiffness</div></div>
+       <div class="stat-card"><div class="n">${stats.cpi}</div><div class="l">Courses/inch</div></div>
+     </div>
+     <div class="chart-container"><canvas id="risk-chart" role="img" aria-label="Risk chart">Risk chart.</canvas></div>`;
+  setTimeout(()=>{
+    const el=document.getElementById('risk-chart');if(!el||!window.Chart)return;
+    if(chartInst){chartInst.destroy();chartInst=null;}
+    chartInst=new Chart(el,{type:'bar',data:{labels:Object.keys(risks).map(k=>RLBLS[k].split(' ')[0]),datasets:[{label:'Risk %',data:Object.values(risks),backgroundColor:Object.values(risks).map(v=>v>60?'rgba(226,75,74,.4)':v>35?'rgba(239,159,39,.4)':'rgba(99,153,34,.4)'),borderColor:Object.values(risks).map(v=>clrRisk(v)),borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',color:'#9aa3b8',font:{size:10}},grid:{color:'rgba(255,255,255,.05)'},border:{display:false}},x:{ticks:{color:'#9aa3b8',font:{size:9}},grid:{display:false},border:{display:false}}}}});
+  },80);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER: LIBRARY, COMPARE
+// ══════════════════════════════════════════════════════════════
+function renderLibrary(){
+  const p=document.getElementById('panel');
+  const selCount=[compareA,compareB].filter(x=>x!==null).length;
+  p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <div><div class="section-heading" style="margin-bottom:2px">${library.length} saved configuration${library.length!==1?'s':''}</div><div class="section-sub">${selCount} selected for comparison</div></div>
+    <div style="display:flex;gap:8px">${selCount>=2?`<button class="tb-btn accent" onclick="showTab('compare')">&#9870; Compare</button>`:''}${library.length>0?`<button class="tb-btn danger-btn" onclick="if(confirm('Clear all?')){library=[];compareA=null;compareB=null;renderLibrary();}">Clear all</button>`:''}</div>
+  </div>
+  ${library.length===0?`<div class="empty-state"><div class="icon">&#9673;</div><p style="font-size:14px;color:var(--text2)">No saved configurations yet.</p><p>Adjust settings, run a simulation, then click <strong style="color:var(--teal)">Save</strong>.</p></div>`:`<div class="lib-grid" id="lib-grid"></div>`}`;
+  const grid=document.getElementById('lib-grid');if(!grid)return;
+  library.forEach((item,idx)=>{
+    const maxR=Math.max(...Object.values(item.risks));
+    const tr=maxR>60?'danger':maxR>35?'warn':'ok';
+    const sel=compareA===idx||compareB===idx;
+    const card=document.createElement('div');
+    card.className='lib-card'+(sel?' selected':'');
+    card.innerHTML=`<canvas id="thumb-${idx}" width="190" height="90"></canvas>
+      <div class="lib-card-name">${item.name}</div>
+      <div class="lib-card-sub">${item.cfg.gauge}g · ${item.cfg.gap}mm gap · ${item.cfg.pileBars.length} pile</div>
+      <div class="lib-card-badges"><span class="badge badge-teal">${item.cfg.barSpecs.length} bars</span><span class="badge badge-${tr}">${tr==='ok'?'Low':tr==='warn'?'Med':'High'} risk</span></div>
+      <div class="lib-card-actions"><button onclick="loadFromLib(${idx})">&#8635; Load</button><button onclick="toggleCompare(${idx})">${sel?'&#10003; Sel':'Compare'}</button><button class="del" onclick="deleteLib(${idx})">&#128465;</button></div>`;
+    grid.appendChild(card);
+    setTimeout(()=>drawThumb(idx),60);
+  });
+}
+function drawThumb(idx){
+  const canvas=document.getElementById(`thumb-${idx}`);if(!canvas)return;
+  const cfg=library[idx].cfg;
+  canvas.width=(canvas.offsetWidth||190)*devicePixelRatio;canvas.height=90*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const w=canvas.offsetWidth||190,h=90;
+  ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);
+  // mini cross-section: two faces + pile
+  const fy=20,by=h-20,cols=10,cW=w/cols;
+  ctx.strokeStyle='#7F77DD';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(5,fy);ctx.lineTo(w-5,fy);ctx.stroke();
+  ctx.strokeStyle='#1D9E75';ctx.beginPath();ctx.moveTo(5,by);ctx.lineTo(w-5,by);ctx.stroke();
+  const pileStiff=cfg.pileBars.length?cfg.pileBars[0].stiffness:1;
+  ctx.strokeStyle='#D85A30';ctx.lineWidth=1+pileStiff*0.3;ctx.globalAlpha=0.7;
+  for(let c=1;c<cols;c++){const x=c*cW;ctx.beginPath();if(pileStiff>3){if(c%2)ctx.moveTo(x,fy),ctx.lineTo(x+cW*0.5,by);else ctx.moveTo(x+cW*0.5,fy),ctx.lineTo(x,by);}else{ctx.moveTo(x,fy);ctx.bezierCurveTo(x+8,fy+(by-fy)*0.4,x-8,fy+(by-fy)*0.6,x,by);}ctx.stroke();}
+  ctx.globalAlpha=1;
+}
+function saveToLibrary(){
+  if(!simData.cfg){alert('Run a simulation first.');return;}
+  const cfg=simData.cfg;
+  const name=`${cfg.gap}mm spacer · ${cfg.gauge}g · ${cfg.pileBars.length}pile`;
+  library.push({name,cfg:JSON.parse(JSON.stringify(cfg)),barYarns:barYarns.map(b=>({...b})),risks:{...simData.risks},stats:{...simData.stats},ts:Date.now()});
+  showTab('library');
+}
+function loadFromLib(idx){
+  const item=library[idx];const cfg=item.cfg;
+  machine={gauge:cfg.gauge,speed:cfg.speed,gap:cfg.gap,bars:cfg.bars,td:cfg.td,pt:cfg.pt,gt:cfg.gt};
+  ['gauge','speed','gap','td','pt','gt'].forEach(k=>{const el=document.getElementById(k);if(el){el.value=machine[k];sv(k);}});
+  document.getElementById('bars').value=cfg.bars;
+  if(item.barYarns)barYarns=item.barYarns.map(b=>({...b}));
+  rebuildBars();simulate();showTab('fabric');
+}
+function deleteLib(idx){library.splice(idx,1);if(compareA===idx)compareA=null;if(compareB===idx)compareB=null;renderLibrary();}
+function toggleCompare(idx){if(compareA===idx)compareA=null;else if(compareB===idx)compareB=null;else if(compareA===null)compareA=idx;else compareB=idx;renderLibrary();}
+
+function renderCompare(){
+  const p=document.getElementById('panel');
+  if(compareA===null||compareB===null||!library[compareA]||!library[compareB]){
+    p.innerHTML=`<div class="empty-state"><div class="icon">&#9870;</div><p>Select two configurations in the Library tab.</p><button class="tb-btn accent" style="margin-top:12px" onclick="showTab('library')">Go to library</button></div>`;return;
+  }
+  const A=library[compareA],B=library[compareB];
+  const diffCls=(a,b,hib=true)=>a===b?'':(hib?a<b:a>b)?'better':'worse';
+  p.innerHTML=`<div class="section-heading">Side-by-side comparison</div>
+  <div class="compare-grid">
+    ${[A,B].map((X,xi)=>`<div class="compare-card" style="border-color:${BC[xi]}55"><h4 style="color:${BC[xi]}">${X.name}</h4>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:8px">${X.cfg.gauge}g · ${X.cfg.gap}mm · ${X.cfg.barSpecs.length} bars</div>
+      <table class="compare-table">
+        ${[['thickness','Thickness'],['weight','Weight'],['compResist','Comp. resist'],['airPerm','Air perm']].map(([k,l])=>`<tr><td style="color:var(--text2)">${l}</td><td class="${diffCls(X.stats[k],(xi===0?B:A).stats[k],false)}">${X.stats[k]}</td></tr>`).join('')}
+        <tr><td colspan="2" style="padding-top:6px;font-size:10px;color:var(--text3);text-transform:uppercase">Risk scores</td></tr>
+        ${Object.entries(X.risks).map(([k,v])=>`<tr><td style="color:var(--text2)">${RLBLS[k]}</td><td class="${diffCls(v,(xi===0?B:A).risks[k])}">${v}%</td></tr>`).join('')}
+      </table></div>`).join('')}
+  </div>
+  <div class="alert alert-info" style="margin-top:12px"><span style="color:var(--green)">Green</span> = better · <span style="color:var(--red)">Red</span> = worse.</div>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER: 3D PROCESS (dual needle bed + pile)
+// ══════════════════════════════════════════════════════════════
+function renderViz3D(){
+  if(three){three.running=false;three=null;}
+  const cfg=simData.cfg;
+  document.getElementById('panel').innerHTML=`
+  <div class="viz3d-wrap">
+    <canvas id="c3d" style="display:block;width:100%;height:480px;touch-action:none"></canvas>
+    <div class="viz3d-hud" id="hud3d"></div>
+    <div class="viz3d-legend" id="leg3d"></div>
+    <div class="viz3d-hint">Drag orbit · Scroll zoom</div>
+  </div>
+  <div class="viz3d-controls">
+    <label>Speed <input type="range" id="sp3d" min="0.1" max="3" step="0.1" value="1"> <span id="sp3d-l">1.0×</span></label>
+    <button class="tb-btn" id="play3d">&#9646;&#9646; Pause</button>
+    <label><input type="checkbox" id="yn3d" checked> Yarn</label>
+    <label><input type="checkbox" id="pl3d" checked> Pile</label>
+    <label><input type="checkbox" id="lb3d" checked> Labels</label>
+    <span style="font-size:11px;color:var(--text2);margin-left:auto">Gap: ${cfg.gap}mm · ${cfg.pileBars.length} pile bar(s)</span>
+  </div>`;
+  setTimeout(()=>init3D(cfg),50);
+}
+
+function init3D(cfg){
+  if(!window.THREE){document.getElementById('hud3d').textContent='Three.js not loaded.';return;}
+  const canvas=document.getElementById('c3d');if(!canvas)return;
+  const W=canvas.offsetWidth,H=480;
+  canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W,H);renderer.shadowMap.enabled=true;
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0e1a);scene.fog=new THREE.Fog(0x0a0e1a,40,90);
+  const camera=new THREE.PerspectiveCamera(46,W/H,.1,200);
+  const target=new THREE.Vector3(0,0,0);
+  let theta=0.5,phi=0.5,radius=26;
+  function updateCam(){camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target);}
+  updateCam();
+  scene.add(new THREE.AmbientLight(0xffffff,.55));
+  const dir=new THREE.DirectionalLight(0xffffff,.9);dir.position.set(10,16,12);dir.castShadow=true;scene.add(dir);
+  const fill=new THREE.DirectionalLight(0x6688cc,.3);fill.position.set(-8,4,-6);scene.add(fill);
+  const grid=new THREE.GridHelper(36,36,0x1a2244,0x1a2244);grid.position.y=-8;scene.add(grid);
+
+  // Orbit
+  let isDrag=false,lastM={x:0,y:0};
+  canvas.addEventListener('mousedown',e=>{isDrag=true;lastM={x:e.clientX,y:e.clientY};});
+  window.addEventListener('mouseup',()=>isDrag=false);
+  window.addEventListener('mousemove',e=>{if(!isDrag)return;theta-=(e.clientX-lastM.x)*.008;phi=Math.max(.1,Math.min(1.4,phi-(e.clientY-lastM.y)*.008));lastM={x:e.clientX,y:e.clientY};updateCam();});
+  canvas.addEventListener('wheel',e=>{radius=Math.max(8,Math.min(50,radius+e.deltaY*.04));updateCam();e.preventDefault();},{passive:false});
+  let pinchD=null;
+  canvas.addEventListener('touchstart',e=>{if(e.touches.length===1){isDrag=true;lastM={x:e.touches[0].clientX,y:e.touches[0].clientY};}else if(e.touches.length===2)pinchD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});
+  canvas.addEventListener('touchend',()=>{isDrag=false;pinchD=null;},{passive:true});
+  canvas.addEventListener('touchmove',e=>{if(e.touches.length===1&&isDrag){theta-=(e.touches[0].clientX-lastM.x)*.008;phi=Math.max(.1,Math.min(1.4,phi-(e.touches[0].clientY-lastM.y)*.008));lastM={x:e.touches[0].clientX,y:e.touches[0].clientY};updateCam();}else if(e.touches.length===2&&pinchD){const nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);radius=Math.max(8,Math.min(50,radius-(nd-pinchD)*.04));pinchD=nd;updateCam();}},{passive:true});
+
+  // Gap in 3D units (scale mm to world)
+  const gapWorld=Math.min(16,2+cfg.gap*0.7);
+  const frontBedY=gapWorld/2, backBedY=-gapWorld/2;
+  const NUM=10,SP=1.1,NH=2.4,NT=1.8;
+
+  // Build needles for a bed
+  function buildBed(baseY,flip){
+    const arr=[];
+    for(let i=0;i<NUM;i++){
+      const x=(i-(NUM-1)/2)*SP;const grp=new THREE.Group();grp.position.set(x,baseY,0);
+      const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,NH,7),new THREE.MeshPhongMaterial({color:0xb0b8c8,shininess:140}));
+      shaft.position.y=flip?-NH/2:NH/2;shaft.castShadow=true;grp.add(shaft);
+      const hook=new THREE.Mesh(new THREE.TorusGeometry(.11,.028,6,12,Math.PI),new THREE.MeshPhongMaterial({color:0xd4dce8,shininess:200}));
+      hook.position.y=flip?-NH-.08:NH+.08;hook.rotation.z=flip?Math.PI/2:-Math.PI/2;grp.add(hook);
+      scene.add(grp);arr.push({grp,flip});
+    }
+    return arr;
+  }
+  const frontNeedles=buildBed(frontBedY,false);  // hooks point up
+  const backNeedles=buildBed(backBedY,true);      // hooks point down
+
+  // Bed base plates
+  [frontBedY,backBedY].forEach((by,idx)=>{
+    const plate=new THREE.Mesh(new THREE.BoxGeometry(NUM*SP+1,0.3,2.2),new THREE.MeshPhongMaterial({color:0x1e2840}));
+    plate.position.set(0,by+(idx===0?NH+0.2:-NH-0.2),0);plate.receiveShadow=true;scene.add(plate);
+  });
+
+  // Guide bars (above front, swinging)
+  const gbs=[];
+  cfg.barSpecs.forEach((b,bi)=>{
+    const grp=new THREE.Group();const barY=frontBedY+NH+1.5+bi*0.7;
+    const col=BC[bi];
+    const mat=new THREE.MeshPhongMaterial({color:new THREE.Color(col),shininess:80,transparent:true,opacity:.88});
+    grp.add(new THREE.Mesh(new THREE.BoxGeometry(NUM*SP+2,0.09,0.16),mat));
+    grp.position.set(0,barY,0);scene.add(grp);gbs.push({grp,barY,bed:b.bed,color:col,stiff:b.stiffness});
+  });
+
+  // Pile yarns (persistent, spanning gap) + ground/fabric
+  let yarns=[],fabRows=[],lastRow=-1,t=0,playing=true,speed=1,yt=0;
+  const state={running:true};three=state;
+  function clearYarns(){yarns.forEach(m=>scene.remove(m));yarns=[];}
+  function addTube(pts,color,r){if(pts.length<2)return;const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(4,pts.length*2),r,5,false),new THREE.MeshPhongMaterial({color:new THREE.Color(color),shininess:50}));m.castShadow=true;scene.add(m);yarns.push(m);}
+
+  document.getElementById('play3d')?.addEventListener('click',()=>{playing=!playing;const b=document.getElementById('play3d');if(b)b.innerHTML=playing?'&#9646;&#9646; Pause':'&#9654; Play';});
+  document.getElementById('sp3d')?.addEventListener('input',e=>{speed=parseFloat(e.target.value);document.getElementById('sp3d-l').textContent=speed.toFixed(1)+'×';});
+
+  const leg=document.getElementById('leg3d');
+  if(leg)leg.innerHTML=cfg.barSpecs.map((b,i)=>`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${BC[i]};margin-right:5px"></span>GB${i+1}: ${b.bed==='FB'?'PILE':BEDS[b.bed]}`).join('<br>');
+
+  function loop(){
+    if(!state.running){renderer.render(scene,camera);return;}
+    requestAnimationFrame(loop);
+    if(!playing){renderer.render(scene,camera);return;}
+    t+=0.008*speed;const cycle=t%1,phI=Math.floor(cycle*6);
+
+    // Front needles rise/fall on first half, back on second half
+    frontNeedles.forEach((nd,i)=>{
+      const nc=(cycle*2+(i/NUM)*0.1)%1;let yO=0;
+      if(cycle<0.5){if(nc<0.3)yO=(nc/0.3)*NT;else if(nc<0.5)yO=NT;else if(nc<0.8)yO=NT*(1-(nc-0.5)/0.3);}
+      nd.grp.position.y=frontBedY+yO;
+    });
+    backNeedles.forEach((nd,i)=>{
+      const nc=((cycle-0.5)*2+(i/NUM)*0.1)%1;let yO=0;
+      if(cycle>=0.5){if(nc<0.3)yO=(nc/0.3)*NT;else if(nc<0.5)yO=NT;else if(nc<0.8)yO=NT*(1-(nc-0.5)/0.3);}
+      nd.grp.position.y=backBedY-yO;
+    });
+
+    // Guide bars swing
+    gbs.forEach((gb,bi)=>{
+      const gc=(cycle+bi*0.06)%1;
+      let z=0;
+      if(gb.bed==='FB'){z=Math.sin(cycle*Math.PI*2)*1.2;gb.grp.position.y=gb.barY+Math.sin(cycle*Math.PI*2)*((gb.barY-backBedY)*0.0);}
+      else if(gb.bed==='B'){z=-0.4;}else{z=0.4;}
+      const xS=Math.sin(gc*Math.PI*4)*0.5;
+      gb.grp.position.x=xS;gb.grp.position.z=z;
+    });
+
+    // Yarns
+    yt++;
+    if(yt%3===0&&document.getElementById('yn3d')?.checked!==false){
+      clearYarns();
+      // Ground yarns on each face
+      gbs.forEach((gb,bi)=>{
+        const b=cfg.barSpecs[bi];
+        if(b.bed==='F'||b.bed==='B'){
+          const fy=b.bed==='F'?frontBedY+NH:backBedY-NH;
+          const pts=[new THREE.Vector3(-8,fy,gb.grp.position.z)];
+          for(let i=0;i<NUM;i++)pts.push(new THREE.Vector3((i-(NUM-1)/2)*SP,fy+Math.sin(i*0.6+t*4)*0.06,gb.grp.position.z));
+          pts.push(new THREE.Vector3(8,fy,gb.grp.position.z));
+          addTube(pts,gb.color,0.05);
+        }
+      });
+      // Pile yarns spanning gap
+      if(document.getElementById('pl3d')?.checked!==false){
+        cfg.pileBars.forEach((b)=>{
+          const bi=cfg.barSpecs.indexOf(b);const col=BC[bi];const stiff=b.stiffness;
+          for(let i=0;i<NUM;i+=1){
+            const x=(i-(NUM-1)/2)*SP;
+            const sway=Math.sin(t*3+i)*(stiff>3?0.1:0.5);
+            let pts;
+            if(stiff>3){
+              // straight monofil cross
+              const dir2=(i%2===0)?1:-1;
+              pts=[new THREE.Vector3(x,frontBedY+NH*0.5,0),new THREE.Vector3(x+dir2*SP*0.5,0,sway),new THREE.Vector3(x+dir2*SP,backBedY-NH*0.5,0)];
+            } else {
+              // soft curved pile
+              pts=[new THREE.Vector3(x,frontBedY+NH*0.5,0),new THREE.Vector3(x+sway,gapWorld*0.15,sway),new THREE.Vector3(x-sway,-gapWorld*0.15,-sway),new THREE.Vector3(x,backBedY-NH*0.5,0)];
+            }
+            addTube(pts,col,0.035+stiff*0.008);
+          }
+        });
+      }
+    }
+
+    const hud=document.getElementById('hud3d');
+    if(hud&&document.getElementById('lb3d')?.checked!==false){const ph=PHASES[Math.min(phI,5)];hud.innerHTML=`<strong>${ph.n}</strong><br><span style="opacity:.8;font-size:10px">${ph.d}</span><br><span style="opacity:.4;font-size:9px">Gap: ${cfg.gap}mm · Cycle ${(cycle*100).toFixed(0)}%</span>`;hud.style.display='block';}
+    else if(hud)hud.style.display='none';
+
+    renderer.render(scene,camera);
+  }
+  loop();
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER: IDEAL SETUP, APPEARANCE
+// ══════════════════════════════════════════════════════════════
+function renderIdealSetup(){
+  const p=document.getElementById('panel');
+  if(!simData.cfg){p.innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+    <div><div class="section-heading" style="margin-bottom:2px">Ideal spacer setup</div><div class="section-sub">AI recommendations for your spacer construction and target properties</div></div>
+    <div style="display:flex;gap:8px"><button class="tb-btn accent" id="ideal-btn" onclick="generateIdeal()">&#9881; Generate</button>${idealRecs?`<button class="tb-btn" onclick="generateIdeal(true)">&#8635; Regenerate</button>`:''}</div>
+  </div>
+  <div id="ideal-content">${idealRecs?renderIdealContent():`<div class="empty-state"><div class="icon">&#9881;</div><p>Click Generate for AI recommendations on gap, pile yarn, tension, and bed setup.</p></div>`}</div>`;
+}
+function renderIdealContent(){
+  if(!idealRecs)return'';const rec=idealRecs,cfg=simData.cfg;
+  function dr(label,cur,ideal,unit='',hib=null){const c=String(cur),id=String(ideal);if(c===id)return`<tr><td style="color:var(--text2);padding:5px 0;font-size:12px">${label}</td><td style="text-align:right;font-size:12px">${c}${unit}</td><td style="text-align:center;color:var(--text3)">→</td><td style="text-align:right;font-size:12px;color:var(--text3)">${id}${unit}</td></tr>`;const nc=parseFloat(c),ni=parseFloat(id);let better=null;if(!isNaN(nc)&&!isNaN(ni)&&hib!==null)better=hib?ni>nc:ni<nc;const col=better===null?'var(--blue)':better?'var(--green)':'var(--amber)';return`<tr><td style="color:var(--text2);padding:5px 0;font-size:12px">${label}</td><td style="text-align:right;font-size:12px">${c}${unit}</td><td style="text-align:center;font-size:11px;color:${col}">${better===null?'→':better?'&#8593;':'&#8595;'}</td><td style="text-align:right;font-size:12px;font-weight:600;color:${col}">${id}${unit}</td></tr>`;}
+  return `<div class="alert alert-info" style="margin-bottom:14px"><strong>Summary:</strong> ${rec.summary||'Recommendations generated.'}</div>
+  ${rec.canApply!==false?`<div style="margin-bottom:14px"><button class="tb-btn success" onclick="applyIdeal()" style="font-size:13px;padding:7px 16px">&#10003; Apply recommendations</button></div>`:''}
+  <div class="compare-grid">
+    <div class="compare-card"><h4 style="color:var(--teal)">Machine &amp; gap</h4><table style="width:100%;border-collapse:collapse"><tbody>
+      ${dr('Gauge',cfg.gauge,rec.gauge||cfg.gauge,' npi',false)}${dr('Speed',cfg.speed,rec.speed||cfg.speed,' rpm',false)}${dr('Needle bar gap',cfg.gap,rec.gap||cfg.gap,' mm',null)}
+    </tbody></table></div>
+    <div class="compare-card"><h4 style="color:var(--coral)">Tension</h4><table style="width:100%;border-collapse:collapse"><tbody>
+      ${dr('Take-down',cfg.td,rec.td||cfg.td,' cN/cm',false)}${dr('Pile tension',cfg.pt,rec.pt||cfg.pt,' cN',null)}${dr('Ground tension',cfg.gt,rec.gt||cfg.gt,' cN',null)}
+    </tbody></table></div>
+  </div>
+  ${rec.pileRec?`<div class="compare-card" style="margin-top:14px"><h4 style="color:var(--purple)">Pile yarn recommendation</h4><div style="font-size:12px;color:var(--text1);line-height:1.7">${rec.pileRec}</div></div>`:''}
+  ${rec.reasoning?`<div style="margin-top:14px"><div class="section-heading" style="margin-bottom:8px">Reasoning</div>${Array.isArray(rec.reasoning)?rec.reasoning.map(r=>`<div class="alert alert-info" style="font-size:12px"><strong>${r.param||''}:</strong> ${r.reason||r}</div>`).join(''):`<div style="font-size:12px;line-height:1.7">${rec.reasoning.replace(/\n/g,'<br>')}</div>`}</div>`:''}
+  ${rec.warnings?.length?`<div style="margin-top:14px">${rec.warnings.map(w=>`<div class="alert alert-warn" style="font-size:12px">${w}</div>`).join('')}</div>`:''}`;
+}
+async function generateIdeal(force){
+  if(idealLoading)return;const apiKey=document.getElementById('api-key').value.trim();
+  if(!apiKey){alert('Enter your Anthropic API key in the top bar.');return;}
+  if(!simData.cfg)return;
+  idealLoading=true;const btn=document.getElementById('ideal-btn');if(btn)btn.textContent='Generating...';
+  const cfg=simData.cfg,{risks,stats}=simData;
+  const bars=cfg.barSpecs.map(b=>`GB${b.bar} (${b.bed==='FB'?'PILE':BEDS[b.bed]}): ${b.fiber} ${b.denier}d, stiffness ${b.stiffness}, lap ${b.lap}`).join('\n');
+  const prompt=`Double needle bar Raschel spacer fabric specialist. Analyze and return ONLY valid JSON.\n\nSETUP:\nGauge ${cfg.gauge} npi | Speed ${cfg.speed} rpm | Needle bar gap ${cfg.gap}mm\nTake-down ${cfg.td} cN/cm | Pile tension ${cfg.pt} cN | Ground tension ${cfg.gt} cN\nBars:\n${bars}\nPredicted: thickness ${stats.thickness}mm, weight ${stats.weight}g/m², compression resist ${stats.compResist}%, air perm ${stats.airPerm} l/m²/s, ${stats.pileCount} pile bars, pile stiffness ${stats.pileStiff}×\nRisks: pile collapse ${risks.pile_collapse}%, delamination ${risks.delamination}%, uneven thickness ${risks.uneven_thickness}%, compression set ${risks.compression_set}%, breakage ${risks.breakage}%\n\nReturn ONLY JSON: {"summary":"...","gauge":N,"speed":N,"gap":N,"td":N,"pt":N,"gt":N,"pileRec":"specific pile yarn recommendation","reasoning":[{"param":"...","reason":"..."}],"warnings":["..."],"canApply":true}`;
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1300,system:'Double needle bar Raschel spacer fabric specialist. Return ONLY valid JSON, no markdown.',messages:[{role:'user',content:prompt}]})});
+    const data=await resp.json();idealRecs=JSON.parse((data.content?.[0]?.text||'{}').replace(/```json|```/g,'').trim());
+  }catch(e){idealRecs={summary:'Error: '+e.message,canApply:false,reasoning:[]};}
+  idealLoading=false;renderIdealSetup();
+}
+function applyIdeal(){
+  if(!idealRecs)return;const rec=idealRecs;
+  ['gauge','speed','gap','td','pt','gt'].forEach(k=>{if(rec[k]!==undefined&&rec[k]!==null){machine[k]=rec[k];const el=document.getElementById(k);if(el){el.value=rec[k];sv(k);}}});
+  mc();simulate();alert('Recommendations applied.');
+}
+
+function renderAppearance(){
+  const p=document.getElementById('panel');
+  if(!simData.cfg){p.innerHTML='<div class="empty-state"><p>Run simulation first.</p></div>';return;}
+  p.innerHTML=`<div class="section-heading" style="margin-bottom:4px">Spacer fabric appearance</div>
+  <div class="section-sub" style="margin-bottom:12px">Left: front face surface · Right: edge profile showing pile density</div>
+  <div style="display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
+    <label style="font-size:12px;color:var(--text2)">Light <input type="range" id="ap-light" min="0" max="360" value="45" style="width:80px;vertical-align:middle;accent-color:var(--teal)" oninput="drawAppearance()"></label>
+    <label style="font-size:12px;color:var(--text2)"><input type="checkbox" id="ap-pile" checked onchange="drawAppearance()" style="accent-color:var(--teal)"> Show pile density</label>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Front face surface</div><canvas id="ap-face" class="main-canvas" style="height:280px"></canvas></div>
+    <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Edge profile (pile structure)</div><canvas id="ap-edge" class="main-canvas" style="height:280px"></canvas><div id="ap-info" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"></div></div>
+  </div>`;
+  setTimeout(drawAppearance,30);
+}
+function drawAppearance(){drawApFace();drawApEdge();}
+function drawApFace(){
+  const canvas=document.getElementById('ap-face');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  const W=canvas.offsetWidth,H=280;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.height='280px';
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const lightA=(parseFloat(document.getElementById('ap-light')?.value||45)*Math.PI/180);
+  const lx=Math.cos(lightA),ly=Math.sin(lightA);
+  const front=cfg.frontBars[0]||{fiber:'polyester',denier:50};
+  const FC={polyester:'#d0d4e0',monofil:'#c8ccd8',nylon:'#e0d8cc',elastane:'#e8e0c8',polypropylene:'#d8e0d8'};
+  const SH={polyester:0.6,monofil:0.85,nylon:0.5,elastane:0.4,polypropylene:0.25};
+  const yc=FC[front.fiber]||'#d0d4e0',sheen=SH[front.fiber]||0.4;
+  ctx.fillStyle='#161a26';ctx.fillRect(0,0,W,H);
+  const cellW=W/Math.min(cfg.gauge*0.7,26),cellH=H/Math.min(cfg.gauge*0.7,22),yarnR=Math.max(1.3,Math.min(cellW*0.3,(front.denier/50)*2.2));
+  for(let row=0;row<Math.ceil(H/cellH)+1;row++){
+    const y0=row*cellH,xOff=(row%2)*cellW*0.5;
+    for(let col=0;col<Math.ceil(W/cellW)+1;col++){
+      const x=col*cellW+xOff;
+      const nx=-Math.sin(col*0.3)*0.6,ny=0.8,ld=Math.max(0,nx*lx+ny*ly);
+      const br=Math.min(1,0.3+ld*0.55+sheen*Math.pow(Math.max(0,ld),12));
+      const rgb=hexToRgb(yc).split(',').map(Number);
+      ctx.strokeStyle=`rgb(${Math.round(rgb[0]*br)},${Math.round(rgb[1]*br)},${Math.round(rgb[2]*br)})`;ctx.lineWidth=yarnR;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(x-cellW*0.5,y0+cellH*0.2);ctx.bezierCurveTo(x-cellW*0.2,y0-cellH*0.25,x+cellW*0.2,y0-cellH*0.25,x+cellW*0.5,y0+cellH*0.2);ctx.stroke();
+      if(sheen>0.3){const gr=ctx.createRadialGradient(x,y0-cellH*0.15,0,x,y0-cellH*0.15,yarnR*1.6);gr.addColorStop(0,`rgba(255,255,255,${sheen*0.5})`);gr.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x,y0-cellH*0.15,yarnR*1.6,0,Math.PI*2);ctx.fill();}
+    }
+  }
+  const vig=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.33,W/2,H/2,Math.min(W,H)*0.68);vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(0,0,0,0.4)');ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
+}
+function drawApEdge(){
+  const canvas=document.getElementById('ap-edge');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  const W=canvas.offsetWidth,H=280;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.height='280px';
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  ctx.fillStyle='#161a26';ctx.fillRect(0,0,W,H);
+  const showPile=document.getElementById('ap-pile')?.checked!==false;
+  const gapPx=Math.min(H-90,40+cfg.gap*7);
+  const frontY=45,backY=frontY+gapPx;
+  // faces
+  ctx.fillStyle='rgba(127,119,221,0.25)';ctx.fillRect(10,frontY-14,W-20,16);
+  ctx.fillStyle='rgba(29,158,117,0.25)';ctx.fillRect(10,backY-2,W-20,16);
+  // pile fill
+  if(showPile){
+    const stiff=cfg.pileBars.length?cfg.pileBars[0].stiffness:1;
+    const pileDen=cfg.pileBars.length?cfg.pileBars[0].denier:50;
+    const density=Math.max(6,Math.round(W/12*(pileDen/80)));
+    for(let i=0;i<density;i++){
+      const x=10+(W-20)*(i/density)+Math.random()*4;
+      const col=cfg.pileBars.length?BC[cfg.barSpecs.indexOf(cfg.pileBars[0])]:'#D85A30';
+      ctx.strokeStyle=col;ctx.lineWidth=0.8+stiff*0.3;ctx.globalAlpha=0.55;
+      ctx.beginPath();
+      if(stiff>3){const d=(i%2?1:-1);ctx.moveTo(x,frontY);ctx.lineTo(x+d*8,backY);}
+      else{ctx.moveTo(x,frontY);ctx.bezierCurveTo(x+10,frontY+gapPx*0.35,x-10,frontY+gapPx*0.65,x,backY);}
+      ctx.stroke();ctx.globalAlpha=1;
+    }
+  }
+  // labels
+  ctx.fillStyle='rgba(255,255,255,0.6)';ctx.font='11px system-ui';
+  ctx.fillText('Front face',12,frontY-18);ctx.fillText('Back face',12,backY+28);
+  const info=document.getElementById('ap-info');
+  if(info)info.innerHTML=[`${cfg.gap}mm gap`,`${cfg.pileBars.length} pile bar(s)`,`${simData.stats.compResist}% comp. resist`,`${simData.stats.thickness}mm thick`].map(t=>`<span style="background:var(--bg3);font-size:10px;padding:4px 8px;border-radius:5px">${t}</span>`).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER: AI, EXPORT  +  INIT
+// ══════════════════════════════════════════════════════════════
+function renderAI(){
+  const p=document.getElementById('panel');
+  p.innerHTML=`<div class="ai-wrap">
+    <div class="ai-messages" id="ai-msgs">${aiMessages.map(m=>`<div class="ai-msg ${m.role}">${m.content.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`).join('')}</div>
+    <div style="flex-shrink:0">
+      <div class="ai-suggestions">
+        <span class="ai-sug" onclick="triggerAI('Why is my spacer collapsing and how do I fix it?')">Fix pile collapse</span>
+        <span class="ai-sug" onclick="triggerAI('What pile yarn should I use for my gap and target firmness?')">Pile yarn advice</span>
+        <span class="ai-sug" onclick="triggerAI('How do I prevent delamination of the two faces?')">Prevent delamination</span>
+        <span class="ai-sug" onclick="triggerAI('Recommend gap and tension for a breathable mattress spacer.')">Mattress spacer</span>
+      </div>
+      <div class="ai-input-row">
+        <input type="text" id="ai-inp" placeholder="Ask about spacer construction, pile, delamination, gap..." onkeydown="if(event.key==='Enter')sendAI()">
+        <button onclick="injectCtx()" class="ai-ctx-btn">&#128203; Send setup</button>
+        <button onclick="sendAI()">&#10148; Send</button>
+      </div>
+    </div></div>`;
+  scrollAI();
+}
+function scrollAI(){setTimeout(()=>{const m=document.getElementById('ai-msgs');if(m)m.scrollTop=m.scrollHeight;},50);}
+function injectCtx(){
+  if(!simData.cfg)return;const{cfg,risks,stats}=simData;
+  const bars=cfg.barSpecs.map(b=>`GB${b.bar} (${b.bed==='FB'?'PILE':BEDS[b.bed]}): ${b.fiber} ${b.denier}d, stiffness ${b.stiffness}, lap ${b.lap}`).join('\n');
+  const inp=document.getElementById('ai-inp');
+  if(inp)inp.value=`Spacer setup:\nGauge ${cfg.gauge} npi, speed ${cfg.speed} rpm, needle bar gap ${cfg.gap}mm\nTake-down ${cfg.td} cN/cm, pile tension ${cfg.pt} cN, ground tension ${cfg.gt} cN\nBars:\n${bars}\nThickness ${stats.thickness}mm, weight ${stats.weight}g/m², compression resist ${stats.compResist}%, air perm ${stats.airPerm}\nRisks: pile collapse ${risks.pile_collapse}%, delamination ${risks.delamination}%, compression set ${risks.compression_set}%, uneven ${risks.uneven_thickness}%\n\nPlease analyze.`;
+}
+function triggerAI(msg){const inp=document.getElementById('ai-inp');if(inp)inp.value=msg;sendAI();}
+async function sendAI(){
+  const inp=document.getElementById('ai-inp');if(!inp)return;const msg=inp.value.trim();if(!msg||aiLoading)return;
+  const apiKey=document.getElementById('api-key').value.trim();
+  if(!apiKey){alert('Enter your Anthropic API key in the top bar.');return;}
+  inp.value='';aiMessages.push({role:'user',content:msg});aiLoading=true;renderAI();
+  const cfg=simData.cfg;
+  const ctxStr=cfg?`\n\nCurrent setup: ${cfg.gauge}g, ${cfg.gap}mm gap, ${cfg.pileBars.length} pile bar(s), pile tension ${cfg.pt}cN, bars: ${cfg.barSpecs.map(b=>`GB${b.bar} ${b.bed} ${b.fiber} ${b.denier}d`).join(', ')}.`:'';
+  const msgEl=document.createElement('div');msgEl.className='ai-msg assistant loading';msgEl.textContent='Analyzing…';
+  document.getElementById('ai-msgs').appendChild(msgEl);scrollAI();
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1100,system:`You are a double needle bar Raschel spacer fabric engineering specialist. Expert in pile yarn selection, needle bar gap, two-bed knitting, spacer defects (collapse, delamination, compression set), and applications (automotive, mattress, shoe, medical). Give precise, technical, actionable answers with specific values.${ctxStr}`,messages:aiMessages})});
+    const data=await resp.json();aiMessages.push({role:'assistant',content:data.content?.[0]?.text||'Unable to get response.'});
+  }catch(e){aiMessages.push({role:'assistant',content:'Error: '+e.message});}
+  aiLoading=false;renderAI();
+}
+
+function renderExport(){
+  const p=document.getElementById('panel');
+  if(!simData.cfg){p.innerHTML='<div class="empty-state"><p>Run a simulation first.</p></div>';return;}
+  const{cfg,risks,stats}=simData;
+  const date=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const maxR=Math.max(...Object.values(risks));
+  const status=maxR>60?'CRITICAL':maxR>35?'REVIEW REQUIRED':'APPROVED';
+  const sc=maxR>60?'#c0392b':maxR>35?'#d68910':'#1e8449';
+  p.innerHTML=`<div class="export-actions"><div class="section-heading" style="margin-bottom:0">PDF report preview</div><button class="tb-btn success" onclick="printReport()">&#128438; Print / Save as PDF</button><button class="tb-btn" onclick="copyReport()">&#128203; Copy text</button></div>
+  <div class="export-preview" id="pdf-preview">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:14px;margin-bottom:18px">
+      <div><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#888;margin-bottom:4px">Double Needle Bar R&D Platform — Spacer Report</div><h1>${cfg.gap}mm Spacer · ${cfg.gauge}g · ${cfg.pileBars.length} pile bar(s)</h1><div style="font-size:11px;color:#666;margin-top:3px">${date}</div></div>
+      <div style="text-align:right"><div style="font-size:10px;color:#888;margin-bottom:4px">Status</div><div style="background:${sc}22;color:${sc};font-size:12px;font-weight:bold;padding:6px 14px;border-radius:5px;border:1px solid ${sc}44">${status}</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div><h2>Machine configuration</h2><table>
+        ${[['Gauge',cfg.gauge+' npi'],['Speed',cfg.speed+' rpm'],['Needle bar gap',cfg.gap+' mm'],['Take-down',cfg.td+' cN/cm'],['Pile tension',cfg.pt+' cN'],['Ground tension',cfg.gt+' cN']].map(([l,v])=>`<tr><td style="color:#555;padding:3px 0">${l}</td><td>${v}</td></tr>`).join('')}
+      </table>
+      <h2>Predicted properties</h2><table>
+        ${[['Total thickness',stats.thickness+' mm'],['Est. weight',stats.weight+' g/m²'],['Compression resist',stats.compResist+'%'],['Air permeability',stats.airPerm+' l/m²/s'],['Pile stiffness',stats.pileStiff+'×'],['Courses/inch',stats.cpi]].map(([l,v])=>`<tr><td style="color:#555;padding:3px 0">${l}</td><td>${v}</td></tr>`).join('')}
+      </table></div>
+      <div><h2>Guide bar configuration</h2>
+        ${cfg.barSpecs.map(b=>`<div style="margin-bottom:7px;padding:5px 0;border-bottom:0.5px solid #eee"><strong>GB${b.bar}: ${b.bed==='FB'?'PILE (both beds)':BEDS[b.bed]+' bed'}</strong><br><span style="color:#666;font-size:10px">${b.fiber} ${b.denier}den/${b.dtex}dtex · stiffness ${b.stiffness}× · Ø${b.yarnDiam}mm · ${b.lap}</span></div>`).join('')}
+      </div>
+    </div>
+    <h2 style="margin-top:18px">Spacer defect risk assessment</h2>
+    ${Object.entries(risks).map(([k,v])=>{const c=v>60?'#c0392b':v>35?'#d68910':'#1e8449';const l=v>60?'HIGH':v>35?'MEDIUM':'LOW';return`<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px"><span style="font-size:11px;color:#444;width:180px;flex-shrink:0">${RLBLS[k]}</span><div style="flex:1;height:7px;background:#eee;border-radius:4px;overflow:hidden"><div style="width:${v}%;height:100%;background:${c}"></div></div><span style="font-size:10px;font-weight:bold;color:${c};width:60px;text-align:right">${l} — ${v}%</span></div>`;}).join('')}
+    <div style="margin-top:18px;padding:12px 14px;background:#f8f8f6;border-left:3px solid #aaa;font-size:11px;color:#555;line-height:1.7"><strong style="color:#333">Notes:</strong> Simulated parameters. Validate compression recovery, delamination resistance, and air permeability with physical samples before production. Pile collapse and compression set are time/load-dependent — conduct accelerated aging tests for load-bearing applications.</div>
+  </div>`;
+}
+function printReport(){const el=document.getElementById('pdf-preview');if(!el)return;const w=window.open('','_blank');w.document.write(`<!DOCTYPE html><html><head><title>Spacer Report</title><style>body{font-family:Georgia,serif;margin:32px;color:#111}h1{font-size:22px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #ddd;padding-bottom:4px;margin:16px 0 8px}table{width:100%;border-collapse:collapse;font-size:11px}td{padding:3px 0}td:last-child{text-align:right;font-weight:bold}@media print{body{margin:0}@page{margin:20mm}}</style></head><body>${el.outerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();}
+function copyReport(){
+  if(!simData.cfg)return;const{cfg,risks,stats}=simData;
+  const bars=cfg.barSpecs.map(b=>`  GB${b.bar} (${b.bed==='FB'?'PILE':BEDS[b.bed]}): ${b.fiber} ${b.denier}d, stiffness ${b.stiffness}, ${b.lap}`).join('\n');
+  const text=`DOUBLE NEEDLE BAR SPACER REPORT\n${new Date().toLocaleDateString()}\n\nMACHINE: ${cfg.gauge}g | ${cfg.speed}rpm | gap ${cfg.gap}mm\nTENSION: TD ${cfg.td}cN/cm | Pile ${cfg.pt}cN | Ground ${cfg.gt}cN\n\nGUIDE BARS:\n${bars}\n\nPROPERTIES: ${stats.thickness}mm thick | ${stats.weight}g/m² | ${stats.compResist}% comp.resist | ${stats.airPerm} air perm\n\nRISKS:\n${Object.entries(risks).map(([k,v])=>`  ${RLBLS[k]}: ${v}% (${v>60?'HIGH':v>35?'MED':'LOW'})`).join('\n')}`;
+  navigator.clipboard.writeText(text).then(()=>alert('Copied!')).catch(()=>alert('Copy failed — use Print.'));
+}
+
+// ── INIT ──
+applyPreset('spacer3d');
+
+</script>
+</body>
+</html>
